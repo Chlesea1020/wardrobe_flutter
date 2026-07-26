@@ -1,0 +1,40 @@
+# codemagic.yaml
+# Codemagic CI/CD 配置文件 - 用于在 Windows 上通过云端构建 iOS IPA
+# 免费注册: https://codemagic.io
+# 注册后在此项目根目录上传到 Codemagic 即可自动构建
+
+workflows:
+  ios-workflow:
+    name: Wardrobe iOS Build
+    instance_type: mac_mini_m1
+    max_build_duration: 30
+    environment:
+      flutter: stable
+      vars:
+        BUNDLE_ID: "com.wardrobe.app"
+        XCODE_WORKSPACE: "Runner.xcworkspace"
+        XCODE_SCHEME: "Runner"
+    scripts:
+      - name: Set up Flutter project
+        script: |
+          # 如果 ios 目录不存在，先生成平台文件
+          if [ ! -d "ios" ]; then
+            flutter create --platforms ios .
+          fi
+          flutter pub get
+      - name: Install pods
+        script: |
+          cd ios && pod install
+      - name: Build IPA (unsigned, for Sideloadly signing)
+        script: |
+          flutter build ipa --release --no-codesign
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/ipa/*.app.dSYM.zip
+    publishing:
+      email:
+        recipients:
+          - your-email@example.com
+        notify:
+          success: true
+          failure: true
