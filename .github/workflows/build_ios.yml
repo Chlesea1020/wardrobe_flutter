@@ -40,9 +40,18 @@ jobs:
       - name: Build IPA (unsigned)
         run: flutter build ipa --release --no-codesign
 
+      - name: Verify IPA output
+        run: |
+          echo "Listing build/ios/ipa/..."
+          ls -la build/ios/ipa/ || echo "Directory not found"
+          echo "Recursive search for .ipa files:"
+          find build -name "*.ipa" -type f 2>/dev/null || echo "No .ipa found"
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: wardrobe-app-ipa
           path: build/ios/ipa/*.ipa
           retention-days: 30
+          if-no-files-found: error
+          overwrite: true
