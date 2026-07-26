@@ -37,15 +37,28 @@ jobs:
           cd ios
           pod install --repo-update || true
 
-      - name: Build IPA (unsigned)
+      - name: Build iOS archive (unsigned)
         run: flutter build ipa --release --no-codesign
 
-      - name: Verify IPA output
+      - name: Create unsigned IPA from archive
         run: |
-          echo "Listing build/ios/ipa/..."
-          ls -la build/ios/ipa/ || echo "Directory not found"
-          echo "Recursive search for .ipa files:"
-          find build -name "*.ipa" -type f 2>/dev/null || echo "No .ipa found"
+          # flutter build ipa --no-codesign creates .xcarchive but skips IPA
+          # Manually create IPA: Payload/Runner.app -> zip as .ipa
+          ARCHIVE_PATH="build/ios/archive/Runner.xcarchive"
+          APP_PATH="$ARCHIVE_PATH/Products/Applications/Runner.app"
+
+          echo "Archive path: $ARCHIVE_PATH"
+          ls -la "$ARCHIVE_PATH/Products/Applications/"
+
+          mkdir -p build/ios/ipa/Payload
+          cp -R "$APP_PATH" build/ios/ipa/Payload/
+
+          cd build/ios/ipa
+          zip -r -q wardrobe_app.ipa Payload
+          cd ../../..
+
+          echo "IPA created:"
+          ls -la build/ios/ipa/*.ipa
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
